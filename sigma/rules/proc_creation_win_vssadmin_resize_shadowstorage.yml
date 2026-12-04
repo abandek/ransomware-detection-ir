@@ -1,0 +1,33 @@
+title: Shadow Storage Resize via Vssadmin
+id: 2e8f4d6a-1b3c-4a5e-8f7d-9c0b1a2e3f42
+status: experimental
+description: |
+  Detects vssadmin.exe resizing shadow storage. Shrinking the storage to a tiny
+  maxsize silently purges existing shadow copies - an evasive alternative to
+  "vssadmin delete shadows".
+references:
+  - https://attack.mitre.org/techniques/T1490/
+author: Mara Anderson, Alyssa Hoffman, Huy Vo, Ayush Bandekar, Shaan Kagadagar
+date: 2026-12-03
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\vssadmin.exe'
+  selection_cli:
+    CommandLine|contains|all:
+      - 'resize'
+      - 'shadowstorage'
+  condition: all of selection_*
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
+falsepositives:
+  - Storage administrators tuning shadow storage limits.
+level: high

@@ -1,0 +1,36 @@
+title: Windows Recovery Disabled via Bcdedit
+id: 4c6e8a0b-2d4f-4e6a-b8c0-5f7a9b1d3e84
+status: experimental
+description: |
+  Detects bcdedit.exe disabling Windows Recovery Environment or forcing the
+  boot manager to ignore failures, so the victim cannot boot into repair mode.
+references:
+  - https://attack.mitre.org/techniques/T1490/
+author: Mara Anderson, Alyssa Hoffman, Huy Vo, Ayush Bandekar, Shaan Kagadagar
+date: 2026-12-03
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\bcdedit.exe'
+  selection_set:
+    CommandLine|contains: '/set'
+  opt_recovery:
+    CommandLine|contains|all:
+      - 'recoveryenabled'
+      - ' no'
+  opt_policy:
+    CommandLine|contains: 'ignoreallfailures'
+  condition: selection_img and selection_set and 1 of opt_*
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
+falsepositives:
+  - Kiosk or lab images deliberately configured without recovery.
+level: high

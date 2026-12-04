@@ -1,0 +1,45 @@
+title: Shadow Copy Deletion via WMIC or PowerShell
+id: 9a1d3f5b-7c2e-4b8a-a6d4-3e5f7a9b1c23
+status: experimental
+description: |
+  Detects shadow copies being deleted through WMI, either with wmic.exe or
+  PowerShell's Win32_ShadowCopy class. Ransomware uses these when vssadmin is
+  monitored or blocked.
+references:
+  - https://attack.mitre.org/techniques/T1490/
+author: Mara Anderson, Alyssa Hoffman, Huy Vo, Ayush Bandekar, Shaan Kagadagar
+date: 2026-12-03
+tags:
+  - attack.impact
+  - attack.t1490
+  - attack.execution
+  - attack.t1047
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  wmic_img:
+    Image|endswith: '\wmic.exe'
+  wmic_cli:
+    CommandLine|contains|all:
+      - 'shadowcopy'
+      - 'delete'
+  ps_img:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  ps_class:
+    CommandLine|contains: 'Win32_ShadowCopy'
+  ps_action:
+    CommandLine|contains:
+      - 'Delete'
+      - 'Remove-'
+  condition: (wmic_img and wmic_cli) or (ps_img and ps_class and ps_action)
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
+falsepositives:
+  - Backup software that manages its own shadow copies through WMI.
+level: critical

@@ -1,0 +1,49 @@
+title: Backup or Shadow Copy Service Stopped or Disabled
+id: 8a0c2e4f-6b8d-4c0e-a1f3-9d1e3f5b7c28
+status: experimental
+description: |
+  Detects net.exe or sc.exe stopping or disabling services that protect data:
+  Volume Shadow Copy (VSS), the shadow copy provider (swprv), Windows backup
+  (wbengine), SQL Server and common backup agents. Ransomware stops these so
+  files are unlocked for encryption and backups cannot run.
+  Note: "net stop" spawns net1.exe, so one command can produce two alerts.
+references:
+  - https://attack.mitre.org/techniques/T1489/
+author: Mara Anderson, Alyssa Hoffman, Huy Vo, Ayush Bandekar, Shaan Kagadagar
+date: 2026-12-03
+tags:
+  - attack.impact
+  - attack.t1489
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith:
+      - '\net.exe'
+      - '\net1.exe'
+      - '\sc.exe'
+  action_stop:
+    CommandLine|contains: ' stop '
+  action_disable:
+    CommandLine|contains|all:
+      - ' config '
+      - 'disabled'
+  selection_service:
+    CommandLine|contains:
+      - 'vss'
+      - 'swprv'
+      - 'wbengine'
+      - 'SQLWriter'
+      - 'MSSQL'
+      - 'veeam'
+      - 'backup'
+  condition: selection_img and selection_service and 1 of action_*
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
+falsepositives:
+  - Planned maintenance on backup or database servers.
+level: high
