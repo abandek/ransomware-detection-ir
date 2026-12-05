@@ -23,9 +23,10 @@
 param(
     [switch]$Destructive,
     [switch]$Force,   # skip the "is this a VM?" check
-    [string]$ManifestPath = (Join-Path $PSScriptRoot '..\output\simulation_manifest.json')
+    [string]$ManifestPath  # default set below: $PSScriptRoot is empty in param defaults under 'powershell -File' (PS 5.1)
 )
 $ErrorActionPreference = 'Stop'
+if (-not $ManifestPath) { $ManifestPath = Join-Path $PSScriptRoot '..\output\simulation_manifest.json' }
 
 # --- Safety checks -----------------------------------------------------------
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()

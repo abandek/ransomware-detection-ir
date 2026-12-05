@@ -6,9 +6,10 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Destination = (Join-Path $PSScriptRoot '..\tools\chainsaw')
+    [string]$Destination  # default set below: $PSScriptRoot is empty in param defaults under 'powershell -File' (PS 5.1)
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Destination) { $Destination = Join-Path $PSScriptRoot '..\tools\chainsaw' }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Destination = [IO.Path]::GetFullPath($Destination)
@@ -30,8 +31,27 @@ Write-Host "[*] Downloading $($asset.name) ($($release.tag_name))..."
 Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
 
 Write-Host "[*] Extracting to $Destination"
-Expand-Archive -Path $zip -DestinationPath $Destination -Force
+# Extract entry by entry instead of Expand-Archive: a few SigmaHQ regression-test files in the
+# bundle exceed Windows' 260-char path limit, and Expand-Archive rolls back everything on one failure.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::OpenRead($zip)
+$skipped = @()
+try {
+    foreach ($entry in $archive.Entries) {
+        if (-not $entry.Name) { continue }   # directory entry
+        $target = [IO.Path]::GetFullPath((Join-Path $Destination $entry.FullName))
+        if (-not $target.StartsWith($Destination, [StringComparison]::OrdinalIgnoreCase)) { continue }  # zip-slip guard
+        try {
+            New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+        } catch { $skipped += $entry.FullName }
+    }
+} finally { $archive.Dispose() }
 Remove-Item $zip -Force
+if ($skipped) {
+    Write-Warning "$($skipped.Count) file(s) could not be extracted (usually paths over 260 chars; not needed by this project):"
+    $skipped | ForEach-Object { Write-Warning "  $_" }
+}
 
 $exe = Get-ChildItem $Destination -Recurse -File |
     Where-Object { $_.Name -like 'chainsaw*windows*.exe' -or $_.Name -eq 'chainsaw.exe' } |

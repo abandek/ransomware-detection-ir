@@ -20,9 +20,10 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Collect','Isolate','Kill','Release','Recover')][string]$Action,
     [int]$ProcessId,
-    [string]$EvidenceRoot = (Join-Path $PSScriptRoot '..\evidence')
+    [string]$EvidenceRoot  # default set below: $PSScriptRoot is empty in param defaults under 'powershell -File' (PS 5.1)
 )
 $ErrorActionPreference = 'Stop'
+if (-not $EvidenceRoot) { $EvidenceRoot = Join-Path $PSScriptRoot '..\evidence' }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
            ).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)

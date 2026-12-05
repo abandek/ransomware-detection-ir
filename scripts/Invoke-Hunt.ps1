@@ -21,9 +21,10 @@ param(
     [datetime]$Since = (Get-Date).AddHours(-24),
     [string]$EvtxPath,
     [switch]$Json,
-    [string]$OutputDir = (Join-Path $PSScriptRoot '..\output')
+    [string]$OutputDir  # default set below: $PSScriptRoot is empty in param defaults under 'powershell -File' (PS 5.1)
 )
 $ErrorActionPreference = 'Stop'
+if (-not $OutputDir) { $OutputDir = Join-Path $PSScriptRoot '..\output' }
 $root      = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $rulesDir  = Join-Path $root 'sigma\rules'
 $toolsDir  = Join-Path $root 'tools\chainsaw'
